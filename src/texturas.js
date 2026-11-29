@@ -31,6 +31,35 @@ function bossTexture(scene, key, gal) {
     g.fillStyle(0x000000); g.fillCircle(56, 56, 6);
   });
 }
+// ============ ÍCONES DO HANGAR (RN-89): desenhos simples e coloridos, 32×32 ============
+// Para quem ainda lê pouco: cada informação tem um desenho (coração = vida, setas = velocidade...).
+function iconesDoHangar(scene) {
+  const ic = (k, f) => gfxTexture(scene, k, 32, 32, f);
+  ic('ic_vida', (g) => { g.fillStyle(0x7f1d1d); g.fillCircle(10, 12, 9); g.fillCircle(22, 12, 9); g.fillTriangle(1, 14, 31, 14, 16, 30);
+    g.fillStyle(0xef4444); g.fillCircle(10, 12, 7); g.fillCircle(22, 12, 7); g.fillTriangle(4, 14, 28, 14, 16, 27); g.fillStyle(0xfecaca); g.fillCircle(8, 10, 2.5); });
+  ic('ic_vel', (g) => { g.fillStyle(0x0e7490); [[2, 0], [14, 0]].forEach(([x]) => g.fillTriangle(x, 4, x + 14, 16, x, 28));
+    g.fillStyle(0x67e8f9); [[4, 0], [16, 0]].forEach(([x]) => g.fillTriangle(x, 8, x + 9, 16, x, 24)); });
+  ic('ic_dano', (g) => { g.fillStyle(0xb45309); const pts = []; for (let i = 0; i < 16; i++) { const r = i % 2 ? 7 : 15, a = i * Math.PI / 8; pts.push({ x: 16 + Math.cos(a) * r, y: 16 + Math.sin(a) * r }); } g.fillPoints(pts, true);
+    g.fillStyle(0xfb923c); g.fillCircle(16, 16, 8); g.fillStyle(0xfef08a); g.fillCircle(16, 16, 4); });
+  ic('ic_recarga', (g) => { g.fillStyle(0xa16207); g.fillPoints([{ x: 19, y: 1 }, { x: 5, y: 18 }, { x: 15, y: 18 }, { x: 11, y: 31 }, { x: 27, y: 12 }, { x: 17, y: 12 }, { x: 22, y: 1 }], true);
+    g.fillStyle(0xfde047); g.fillPoints([{ x: 18, y: 4 }, { x: 8, y: 16 }, { x: 17, y: 16 }, { x: 13, y: 27 }, { x: 24, y: 14 }, { x: 15, y: 14 }, { x: 20, y: 4 }], true); });
+  ic('ic_escudo', (g) => { g.fillStyle(0x1e3a8a); g.fillPoints([{ x: 16, y: 1 }, { x: 30, y: 6 }, { x: 28, y: 20 }, { x: 16, y: 31 }, { x: 4, y: 20 }, { x: 2, y: 6 }], true);
+    g.fillStyle(0x60a5fa); g.fillPoints([{ x: 16, y: 5 }, { x: 26, y: 9 }, { x: 24, y: 19 }, { x: 16, y: 27 }, { x: 8, y: 19 }, { x: 6, y: 9 }], true); g.fillStyle(0xdbeafe); g.fillRect(14, 9, 4, 14); g.fillRect(9, 13, 14, 4); });
+  ic('ic_gelo', (g) => { g.lineStyle(5, 0x0369a1); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(16 - Math.cos(a) * 14, 16 - Math.sin(a) * 14); g.lineTo(16 + Math.cos(a) * 14, 16 + Math.sin(a) * 14); g.strokePath(); }
+    g.lineStyle(3, 0xbae6fd); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.beginPath(); g.moveTo(16 - Math.cos(a) * 13, 16 - Math.sin(a) * 13); g.lineTo(16 + Math.cos(a) * 13, 16 + Math.sin(a) * 13); g.strokePath(); }
+    g.fillStyle(0xffffff); g.fillCircle(16, 16, 3); });
+  ic('ic_trofeu', (g) => { g.fillStyle(0xa16207); g.fillRect(6, 3, 20, 4); g.fillEllipse(16, 10, 22, 18); g.fillRect(13, 17, 6, 8); g.fillRect(8, 25, 16, 5);
+    g.lineStyle(3, 0xa16207); g.strokeCircle(5, 10, 4); g.strokeCircle(27, 10, 4);
+    g.fillStyle(0xfacc15); g.fillEllipse(16, 9, 18, 14); g.fillRect(10, 26, 12, 3); g.fillStyle(0xfef9c3); g.fillRect(11, 5, 3, 7); });
+  ic('ic_livro', (g) => { g.fillStyle(0x312e81); g.fillRect(3, 4, 26, 24); g.fillStyle(0x818cf8); g.fillRect(5, 6, 10, 20); g.fillRect(17, 6, 10, 20);
+    g.fillStyle(0xe0e7ff); [10, 14, 18].forEach((y) => { g.fillRect(7, y, 6, 2); g.fillRect(19, y, 6, 2); }); g.fillStyle(0x1e1b4b); g.fillRect(15, 4, 2, 24); });
+  ic('ic_engrenagem', (g) => { g.fillStyle(0x475569); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.fillCircle(16 + Math.cos(a) * 12, 16 + Math.sin(a) * 12, 4); }
+    g.fillStyle(0x94a3b8); g.fillCircle(16, 16, 11); g.fillStyle(0x0f172a); g.fillCircle(16, 16, 5); });
+  ic('ic_menu', (g) => { g.fillStyle(0x1e3a8a); [6, 14, 22].forEach((y) => g.fillRect(3, y - 1, 26, 6)); g.fillStyle(0x93c5fd); [6, 14, 22].forEach((y) => g.fillRect(4, y, 24, 4)); });
+  ic('ic_jogar', (g) => { g.fillStyle(0x14532d); g.fillTriangle(6, 2, 30, 16, 6, 30); g.fillStyle(0xffffff); g.fillTriangle(9, 7, 25, 16, 9, 25); });
+  ic('ic_mais', (g) => { g.fillStyle(0x14532d); g.fillCircle(16, 16, 15); g.fillStyle(0x4ade80); g.fillCircle(16, 16, 13); g.fillStyle(0xffffff); g.fillRect(14, 7, 4, 18); g.fillRect(7, 14, 18, 4); });
+  ic('ic_moeda', (g) => { g.fillStyle(0x854d0e); g.fillCircle(16, 16, 15); g.fillStyle(0xfacc15); g.fillCircle(16, 16, 12); g.fillStyle(0xfde68a); g.fillCircle(16, 16, 8); g.fillStyle(0xca8a04); g.fillRect(14, 10, 4, 12); g.fillStyle(0xffffff); g.fillCircle(11, 10, 2); });
+}
 // ============ CHEFES DA GALÁXIA (RN-85): um desenho próprio por galáxia, 176×176 ============
 const TAM_CHEFE = 176;
 function chefeTexture(scene, key, gal, i) {

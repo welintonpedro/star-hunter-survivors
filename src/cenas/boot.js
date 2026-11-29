@@ -6,7 +6,8 @@ class BootScene extends Phaser.Scene {
   create() {
     SHIPS.forEach((s) => pixelTexture(this, 'ship_' + s.id, ART[s.art], s.palette, 3));
     galaxiaDistante(this, 'galaxia_distante');
-    tirosDeChefeTexturas(this);   // usada no fundo de cada galáxia
+    tirosDeChefeTexturas(this);
+    iconesDoHangar(this);   // ícones do hangar (RN-89)   // usada no fundo de cada galáxia
     GALAXIES.forEach((g, i) => {
       bossTexture(this, 'navemae_' + i, g);   // desenho antigo: agora é a nave-mãe
       chefeTexture(this, 'boss_' + i, g, i);   // chefe próprio de cada galáxia (RN-85)
