@@ -94,11 +94,12 @@ class HangarScene extends Phaser.Scene {
       const etq = this.add.text(x, y + 6, (conq ? '★ ' : '') + gal.name, { fontFamily: 'Arial', fontSize: '12px', color: '#0f172a', fontStyle: 'bold' }).setOrigin(0.5).setDepth(1);
       k(this.add.rectangle(x, y + 6, etq.width + 18, 20, conq ? 0x86efac : corGal, 0.9));
       k(etq);
-      // atributos em barrinhas com desenho (vida, velocidade, dano, recarga)
+      // atributos em barrinhas com desenho: vida, velocidade e poder de fogo.
+      // Poder de fogo = dano ÷ recarga (dano por segundo): separado em duas barras, a Rigel
+      // parecia fraca, mas ela atira tão rápido que tem o maior poder de fogo das três.
       barras(x - 112, y + 30, 'ic_vida', nota(s.hp, 60, 180), 0xef4444);
       barras(x + 8, y + 30, 'ic_vel', nota(s.speed, 160, 260), 0x22d3ee);
-      barras(x - 112, y + 52, 'ic_dano', nota(s.dmgMult, 0.8, 1.3), 0xfb923c);
-      barras(x + 8, y + 52, 'ic_recarga', nota(1.2 - s.cdMult, 0, 0.6), 0xfacc15);
+      barras(x - 52, y + 52, 'ic_dano', nota(s.dmgMult / s.cdMult, 0.85, 1.25), 0xfb923c);
       // poder (nome da arma inicial)
       k(this.add.text(x, y + 74, tx('Poder: {nome}', { nome: WEAPONS[s.start].name }), { fontFamily: 'Arial', fontSize: '12px', color: '#fde68a', fontStyle: 'bold' }).setOrigin(0.5));
       // botão grande
