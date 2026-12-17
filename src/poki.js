@@ -113,6 +113,44 @@ function pokiIntervalo(depois) {
   });
 }
 
+// ---------- Vídeo com recompensa (RN-90) ----------
+// Só existe na versão do Poki: no GitHub Pages os botões 🎬 nem aparecem.
+function pokiTemRecompensa() {
+  return !!(_pokiSdk() && typeof _pokiSdk().rewardedBreak === 'function');
+}
+// O jogador apertou um botão 🎬: pede o vídeo. aoTerminar(ganhou) roda quando o vídeo acaba.
+// ganhou = true só se o vídeo passou até o fim. Se o anúncio for bloqueado ou falhar,
+// ganhou = false: não dá o prêmio e não mostra aviso (regra do Poki).
+// Ordem de eventos do Poki: gameplayStop → rewardedBreak → (o jogo chama pokiJogando ao voltar).
+function pokiRecompensa(aoTerminar) {
+  const sdk = _pokiSdk();
+  if (!sdk || typeof sdk.rewardedBreak !== 'function') { aoTerminar(false); return; }
+  if (POKI.emIntervalo) return;   // clique duplo: o primeiro já está cuidando
+  pokiParado();
+  POKI.emIntervalo = true;
+  const jogo = typeof game !== 'undefined' ? game : null;
+  const teclado = jogo && jogo.input && jogo.input.keyboard;
+  let terminou = false;
+  const fim = (ganhou) => {
+    if (terminou) return;
+    terminou = true;
+    _pokiSom(jogo, false);
+    if (teclado) teclado.enabled = true;
+    POKI.emIntervalo = false;
+    aoTerminar(ganhou === true);
+  };
+  _pokiPronto().then(() => {
+    let anuncio;
+    try {
+      anuncio = sdk.rewardedBreak(() => {
+        _pokiSom(jogo, true);
+        if (teclado) teclado.enabled = false;
+      });
+    } catch (e) { fim(false); return; }
+    Promise.resolve(anuncio).then(fim, () => fim(false));
+  });
+}
+
 // Espaço, setas e a roda do mouse não podem rolar a página do Poki (o jogo fica dentro dela).
 // Cuidado: o Phaser ignora tecla já "bloqueada" (defaultPrevented). Por isso isto só é ligado
 // depois que o Phaser já está ouvindo o teclado (fim da cena Boot): ele recebe a tecla primeiro.
@@ -125,4 +163,4 @@ function _travarRolagem() {
   window.addEventListener('wheel', (ev) => ev.preventDefault(), { passive: false });
 }
 
-if (typeof module !== 'undefined') module.exports = { pokiCarregou, pokiJogando, pokiParado, pokiIntervalo, pokiMedir, POKI };
+if (typeof module !== 'undefined') module.exports = { pokiCarregou, pokiJogando, pokiParado, pokiIntervalo, pokiMedir, pokiTemRecompensa, pokiRecompensa, POKI };

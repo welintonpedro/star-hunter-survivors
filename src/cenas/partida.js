@@ -414,6 +414,7 @@ class GameScene extends Phaser.Scene {
   }
   abrirPausa() {
     if (this.ended || this.menuPausa) return;
+    if ((this.modal && this.modal.kind === 'reviver') || POKI.emIntervalo) return;   // oferta de reviver / vídeo passando
     pokiParado();
     this.physics.pause();
     this.time.paused = true;
@@ -2034,6 +2035,7 @@ class GameScene extends Phaser.Scene {
   closeModal() {
     if (!this.modal) return;
     this.modal.parts.forEach((p) => p.destroy());
+    if (this.modal.kind === 'level') this.trocouCartas = false;   // a próxima tela de nível pode trocar de novo
     this.modal = null;
     if (this.modo === 'prologo') this.eventoPrologo('fechou');
     this.openNextModal();
@@ -2075,6 +2077,18 @@ class GameScene extends Phaser.Scene {
       const r = this.indiceRecomendado(options);
       parts.push(...this.marcarRecomendada(W / 2 + (r - (n - 1) / 2) * 250, H / 2 + 20, 220, 270));
       this.cartaRecomendada = r;
+    }
+    // Poki: "🎬 TROCAR CARTAS" sorteia 3 cartas novas (RN-90); uma vez por tela, nunca no prólogo
+    if (pokiTemRecompensa() && this.modo !== 'prologo' && !this.trocouCartas) {
+      const b = this.botaoVideo(W / 2, Math.min(H - 30, H / 2 + 196), 250, tx('TROCAR CARTAS'), () => {
+        if (!this.modal || this.modal.kind !== 'level') return;
+        this.modal.parts.forEach((p) => p.destroy());
+        this.modal = null;
+        this.trocouCartas = true;
+        this.openLevelUp();   // mesmas regras, 3 cartas novas
+        pokiJogando();
+      }, { depth: 203, size: 16 });
+      parts.push(b.bg, b.txt);
     }
     this.modal = { kind: 'level', options, parts };
     if (this.modo === 'prologo') this.eventoPrologo('carta');
@@ -2235,10 +2249,69 @@ class GameScene extends Phaser.Scene {
     this.time.delayedCall(120, () => { if (this.player.active) this.player.clearTint(); });
     if (this.hp <= 0 && this.modo === 'prologo') { this.hp = 1; this.destruirEclipse(); return; }   // prólogo: a cena final
     if (this.hp <= 0) {
-      this.boom(this.player.x, this.player.y, 30, 0xf97316);
-      this.player.setVisible(false);
-      this.endRun(this.modo === 'arena' ? 'arena' : this.vitoriaRegistrada ? 'victory' : 'dead', this.primeiraVitoria);
+      // Poki: 1 vez por partida, pode reviver assistindo a um vídeo (RN-90). Nunca no prólogo.
+      if (pokiTemRecompensa() && !this.reviveuPorVideo && !this.modal) { this.oferecerReviver(); return; }
+      this.morrer();
     }
+  }
+  morrer() {
+    this.hp = Math.min(this.hp, 0);
+    this.boom(this.player.x, this.player.y, 30, 0xf97316);
+    this.player.setVisible(false);
+    this.endRun(this.modo === 'arena' ? 'arena' : this.vitoriaRegistrada ? 'victory' : 'dead', this.primeiraVitoria);
+  }
+
+  // ---------- VÍDEO COM RECOMPENSA (RN-90): só na versão do Poki, nunca no prólogo ----------
+  // Regras do Poki: sempre opcional; o botão normal fica ao lado e do mesmo tamanho;
+  // o botão do vídeo tem 🎬 e não é verde; se o vídeo não passar, não dá o prêmio e não avisa nada.
+  botaoVideo(x, y, larg, rotulo, aoGanhar, opcoes) {
+    let usado = false;
+    const b = makeButton(this, x, y, larg, 44, '🎬 ' + rotulo, () => {
+      if (usado) return;
+      usado = true;
+      pokiRecompensa((ganhou) => {
+        b.bg.setVisible(false); b.txt.setVisible(false);   // um vídeo, um prêmio: o botão some
+        if (ganhou) { tocarSom(this, 'conquista'); aoGanhar(); }
+        else if (opcoes && opcoes.aoFalhar) opcoes.aoFalhar();
+      });
+    }, Object.assign({ fixed: true, depth: 0, color: 0x6d28d9, stroke: 0xc4b5fd, size: 17 }, opcoes || {}));
+    return b;
+  }
+  comemorar(texto, cor, y) {
+    const t = this.add.text(W / 2, y || H / 2 - 150, texto, { fontFamily: 'Arial Black, Arial', fontSize: '34px', color: cor || '#fde047', stroke: '#000000', strokeThickness: 6 })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(900).setScale(0.4);
+    this.tweens.add({ targets: t, scale: 1, duration: 300, ease: 'Back.easeOut' });
+    this.tweens.add({ targets: t, alpha: 0, y: t.y - 40, delay: 1200, duration: 500, onComplete: () => t.destroy() });
+  }
+  // Morreu: "CONTINUAR" (acaba a partida) ou "🎬 REVIVER" (volta com metade da vida)
+  oferecerReviver() {
+    this.hp = 0;
+    this.pauseForModal();
+    pokiParado();
+    const D = 250, parts = [];
+    const fixo = (o, d) => { parts.push(o.setScrollFactor(0).setDepth(D + (d || 0))); return o; };
+    fixo(this.add.rectangle(W / 2, H / 2, W, H, 0x000000, 0.7).setInteractive());
+    fixo(this.add.rectangle(W / 2, H / 2, 520, 220, 0x0f172a).setStrokeStyle(3, 0xf87171), 1);
+    fixo(this.add.text(W / 2, H / 2 - 60, tx('NAVE DESTRUÍDA'), { fontFamily: 'Arial Black, Arial', fontSize: '30px', color: '#f87171', stroke: '#000000', strokeThickness: 5 }).setOrigin(0.5), 2);
+    fixo(this.add.text(W / 2, H / 2 - 18, tx('Quer voltar para a batalha?'), { fontFamily: 'Arial', fontSize: '17px', color: '#e2e8f0' }).setOrigin(0.5), 2);
+    const fechar = () => { parts.forEach((p) => p.destroy()); if (this.modal && this.modal.kind === 'reviver') this.modal = null; };
+    const continuar = makeButton(this, W / 2 - 125, H / 2 + 55, 230, 44, tx('CONTINUAR'), () => { fechar(); this.morrer(); },
+      { fixed: true, depth: D + 3, color: 0x1e3a8a, stroke: 0x93c5fd, size: 18 });
+    const video = this.botaoVideo(W / 2 + 125, H / 2 + 55, 230, tx('REVIVER'), () => {
+      fechar();
+      this.reviveuPorVideo = true;
+      this.hp = Math.ceil(this.mods.maxHp * 0.5);
+      this.invuln = 3;   // 3 s sem levar dano para respirar
+      this.player.setVisible(true).setAlpha(0.5);
+      this.time.delayedCall(3000, () => { if (this.player.active) this.player.setAlpha(1); });
+      // empurra para longe os inimigos colados na nave
+      this.enemies.children.iterate((e) => { if (e && e.active && !e.isBoss && Phaser.Math.Distance.Between(e.x, e.y, this.player.x, this.player.y) < 160) e.disableBody(true, true); });
+      this.comemorar(tx('REVIVEU!'), '#86efac');
+      this.openNextModal();
+      pokiJogando();
+    }, { depth: D + 3 });
+    parts.push(continuar.bg, continuar.txt, video.bg, video.txt);
+    this.modal = { kind: 'reviver', parts };
   }
 
   // ---------- FIM DA PARTIDA ----------
@@ -2307,8 +2380,17 @@ class GameScene extends Phaser.Scene {
       '\n\n' + tx('Créditos ganhos: {v}', { v: fmt(this.runCredits) });
     if (reason === 'victory' && firstClear && SHIPS[this.gi + 1]) body += '\n\n' + tx('Nova nave disponível no hangar: {nave}!', { nave: SHIPS[this.gi + 1].name });
     this.add.text(W / 2, H / 2 - 5, body, { fontFamily: 'Arial', fontSize: '16px', color: '#e2e8f0', align: 'center' }).setOrigin(0.5).setScrollFactor(0).setDepth(D + 2);
-    makeButton(this, W / 2, H / 2 + 120, 220, 40, tx('VOLTAR AO HANGAR'), () => this.scene.start('Hangar'),
+    // Poki: "🎬 2x CRÉDITOS" ao lado do botão normal, do mesmo tamanho (RN-90)
+    const ganho = Math.floor(this.runCredits), temVideo = pokiTemRecompensa() && this.modo !== 'prologo' && ganho > 0;
+    makeButton(this, temVideo ? W / 2 - 118 : W / 2, H / 2 + 120, 220, 40, tx('VOLTAR AO HANGAR'), () => this.scene.start('Hangar'),
       { fixed: true, depth: D + 3, color: 0x166534, stroke: 0x4ade80 });
+    if (temVideo) {
+      this.botaoVideo(W / 2 + 118, H / 2 + 120, 220, tx('2x CRÉDITOS'), () => {
+        SAVE.credits += ganho;
+        writeSave(SAVE);
+        this.comemorar('+' + fmt(ganho) + ' ' + tx('créditos'), '#fde047', H / 2 + 72);
+      }, { depth: D + 3, size: 16 });
+    }
   }
 }
 
