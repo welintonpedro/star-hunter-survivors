@@ -895,6 +895,11 @@ class GameScene extends Phaser.Scene {
     e.ataque = (this.gal.chefe && this.gal.chefe.ataque) || 'cristais'; e.giro = 0; e.espiral = 0; e.espiralT = 0;
     e.isBoss = true; e.isElite = false; e.straight = null; e.chefe = i || 0;
     e.flash = 0; e.orbHit = 0; e.kbT = 0; e.flank = 0; e.shootT = 2; e.burst = 0;
+    // o chefe reaproveita um inimigo antigo da lista: limpa o que ele trazia (uma Sentinela
+    // deixava o chefe "parado" para sempre; um fantasma, transparente e intocável)
+    e.comp = null; e.idInimigo = null; e.parado = false; e.intangivel = false; e.atordoado = 0; e.atordoamentos = 0;
+    e.roubadas = 0; e.semRecompensa = false; e.ultimoDano = 0; e.kbx = 0; e.kby = 0; e.setAlpha(1);
+    e.est = { lado: 1, semente: Math.random() * 10 };
     this.boss = e;
     this.bossBar.setFillStyle(hexToInt(this.gal.alien.b));
     this.banner(tx('ALERTA: CHEFE DA GALÁXIA {n}/{total}!', { n: (i || 0) + 1, total: EVENTOS.chefes.length }) + (this.gal.chefe ? '\n' + tx(this.gal.chefe.nome) : ''), '#f87171');

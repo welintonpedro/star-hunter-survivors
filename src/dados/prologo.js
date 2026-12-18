@@ -44,6 +44,20 @@ const PROLOGO_INICIO = {
   vidaChefe: 0.35        // chefe do prólogo cai rápido
 };
 
+// Ritmo dos monstros no primeiro minuto do prólogo: uma leva grande logo de cara e depois ondas
+// que crescem aos poucos, para o jogador se acostumar sem a tela ficar vazia.
+// Cada linha vale "até" aquele segundo da partida: a cada "cada" segundos chega uma onda de "n",
+// sem passar de "max" vivos; se ficar com menos de "minimo", chegam mais na hora.
+const PROLOGO_COMECO = {
+  primeiraLeva: 30,   // monstros logo ao abrir (como era antes)
+  ondas: [
+    { ate: 15, cada: 4, n: 6, max: 30, minimo: 12 },
+    { ate: 35, cada: 4, n: 8, max: 38, minimo: 15 },
+    { ate: 60, cada: 3.5, n: 10, max: 48, minimo: 18 }
+  ],
+  subchefeVelocidade: 90   // subchefe do prólogo anda pelo menos isso (px/s), para não demorar a chegar
+};
+
 // Roteiro: cada passo tem um tempo mínimo e máximo (segundos). Ele avança quando a condição
 // do passo é cumprida (e o mínimo já passou) ou quando o máximo acaba (para ninguém ficar preso).
 // Somando os mínimos, o prólogo dura por volta de 4 minutos e meio.
@@ -67,4 +81,4 @@ const ROTEIRO_PROLOGO = [
   { id: 'fim', min: 999, max: 999 }
 ];
 
-if (typeof module !== 'undefined') module.exports = { NAVE_PROLOGO, ART_PROLOGO, PROLOGO_INICIO, ROTEIRO_PROLOGO };
+if (typeof module !== 'undefined') module.exports = { NAVE_PROLOGO, ART_PROLOGO, PROLOGO_INICIO, PROLOGO_COMECO, ROTEIRO_PROLOGO };

@@ -73,7 +73,7 @@ Object.assign(GameScene.prototype, {
     if (id === 'abertura') {
       this.falaPrologo(tx('Ano 3025. Abismo Violeta.'), '#e9d5ff');
       this.time.delayedCall(4200, () => { if (this.passoAtual() && this.passoAtual().id === 'abertura') this.falaPrologo(tx('Você pilota a Eclipse, a nave mais forte do universo!')); });
-      this.ondaPrologo(30);   // já começa com ação
+      this.ondaPrologo(PROLOGO_COMECO.primeiraLeva);   // já começa com ação
     } else if (id === 'telaCheia') {
       if (!this.btnTelaCheia || this.scale.isFullscreen) { pr.t = 999; return; }   // sem tela cheia (iPhone) ou já está: pula
       this.falaPrologo(tx('Toque em TELA CHEIA para jogar maior!'));
@@ -302,25 +302,50 @@ Object.assign(GameScene.prototype, {
     return PROLOGO_INICIO.vidaInimigos * (1 + PROLOGO_INICIO.vidaPorNivel * Math.max(0, this.level - PROLOGO_INICIO.nivel));
   },
   subchefePrologo() {
-    const p = this.spawnPoint();
+    // nasce na beirada da tela (aparece na hora, sem demorar a chegar) e cada um é de um tipo
+    const a = Math.random() * Math.PI * 2;
+    const p = { x: this.player.x + Math.cos(a) * (W / 2 + 10), y: this.player.y + Math.sin(a) * (H / 2 + 10) };
+    this.eliteCount++;   // a campanha conta os subchefes pelo relógio; no prólogo, conta aqui (senão sai sempre o mesmo tipo)
     this.spawnElite(p.x, p.y);
     // a vida do monstro comum já acompanha a força da Eclipse (vidaPrologo); o subchefe ganha um extra para durar na tela
-    this.enemies.children.iterate((e) => { if (e && e.active && e.isElite && !e.__prologo) { e.__prologo = true; e.hp *= PROLOGO_INICIO.vidaSubchefe; e.maxHp *= PROLOGO_INICIO.vidaSubchefe; } });
+    this.enemies.children.iterate((e) => {
+      if (e && e.active && e.isElite && !e.__prologo) {
+        e.__prologo = true; e.hp *= PROLOGO_INICIO.vidaSubchefe; e.maxHp *= PROLOGO_INICIO.vidaSubchefe;
+        e.speedV = Math.max(e.speedV, PROLOGO_COMECO.subchefeVelocidade); e.velBase = e.speedV;
+      }
+    });
   },
 
   // monstros do roteiro: n de uma vez, em volta da tela
   ondaPrologo(n) {
+    // no primeiro minuto, as levas do roteiro também respeitam o limite de vivos da tabela
+    const linha = this.linhaComecoPrologo();
+    if (linha) n = Math.min(n, Math.max(0, linha.max - this.contarComuns()));
     const lista = INIMIGOS_POR_GALAXIA[this.gi];
     const ate = Math.min(lista.length, 3 + (this.pr ? this.pr.i : 0));   // mais tipos de monstro a cada passo
     for (let k = 0; k < n; k++) this.spawnEnemy(lista[Math.floor(Math.random() * ate)]);
   },
   // de "cada" em "cada" segundos, nascem "n" monstros, sem passar de "max" vivos
+  // No primeiro minuto vale a tabela PROLOGO_COMECO (ondas que crescem aos poucos, nunca tela vazia).
   manterOnda(dt, cada, n, max) {
+    const linha = this.linhaComecoPrologo();
+    if (linha) { cada = linha.cada; n = linha.n; max = linha.max; }
     this.pr.ondaT -= dt;
+    const vivos = this.contarComuns();
+    if (linha && vivos < linha.minimo) {   // quase vazia: chegam reforços na hora
+      this.ondaPrologo(linha.minimo - vivos);
+      this.pr.ondaT = Math.max(this.pr.ondaT, 1);   // e a próxima onda vem logo depois
+      return;
+    }
     if (this.pr.ondaT > 0) return;
     this.pr.ondaT = cada;
-    const vivos = this.contarComuns();
     if (vivos < max) this.ondaPrologo(Math.min(n, max - vivos));
+  },
+  // linha da tabela do primeiro minuto (ou null depois dele / fora do prólogo)
+  linhaComecoPrologo() {
+    if (this.modo !== 'prologo') return null;
+    for (const l of PROLOGO_COMECO.ondas) if (this.elapsed < l.ate) return l;
+    return null;
   },
 
   // Antes da nave-mãe, a nave nunca cai (recebe pouco dano e para em 20% da vida)
