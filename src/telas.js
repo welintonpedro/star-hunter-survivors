@@ -200,7 +200,7 @@ function abrirConfiguracoes(scene, aoFechar, doMenu) {
   rotuloEfeitos();
   partes.push(bEfeitos);
   // tela cheia (o navegador só deixa ligar com um clique do jogador); no Poki quem cuida disso é o site
-  if (!NA_POKI) {
+  if (!NUM_PORTAL) {   // nos portais (Poki, CrazyGames) a tela cheia é do próprio site
     fixo(scene.add.text(W / 2 - 190, H / 2 - 10, tx('Tela cheia'), { fontFamily: 'Arial', fontSize: '16px', color: '#e2e8f0' }).setOrigin(0, 0.5), 2);
     const bTela = makeButton(scene, W / 2 + 120, H / 2 - 10, 140, 34, scene.scale.isFullscreen ? tx('LIGADA') : tx('DESLIGADA'), () => {
       if (scene.scale.isFullscreen) scene.scale.stopFullscreen(); else scene.scale.startFullscreen();
@@ -281,7 +281,7 @@ function abrirEscolhaDeModo(scene, naveIndex) {
     partes.push(makeButton(scene, W / 2, y, 620, 96, '', () => {
       if (travado) { scene.cameras.main.shake(150, 0.004); return; }
       fechar();
-      pokiIntervalo(() => scene.scene.start('Game', { ship: naveIndex, modo: m.id }));   // no Poki pode passar um anúncio antes
+      portalIntervalo(() => scene.scene.start('Game', { ship: naveIndex, modo: m.id }), 'partida');   // nos portais pode passar um anúncio antes
     }, { fixed: true, depth: D + 1, color: m.cor, stroke: m.borda }));
     if (travado) fixo(scene.add.image(W / 2 + 270, y + 18, 'cadeado').setScale(3), 3);
     fixo(scene.add.text(W / 2 - 290, y - 30, m.nome, { fontFamily: 'Arial Black, Arial', fontSize: '22px', color: '#ffffff' }), 3);

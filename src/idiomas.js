@@ -25,13 +25,9 @@ function detectarIdioma(lista) {
 }
 function _idiomaInicial() {
   if (PREFS.idioma && IDIOMAS.some((i) => i.id === PREFS.idioma)) return PREFS.idioma;
-  // no Poki, o idioma vem do próprio Poki (PokiSDK.getLanguage, recomendação do guia deles)
-  try {
-    if (typeof PokiSDK !== 'undefined' && PokiSDK.getLanguage) {
-      const p = PokiSDK.getLanguage();
-      if (p) return detectarIdioma([p]);
-    }
-  } catch (e) { /* sem Poki: segue para o navegador */ }
+  // nos portais, o idioma vem do próprio site (Poki: getLanguage; CrazyGames: locale), como os guias pedem
+  const doPortal = typeof portalIdioma === 'function' ? portalIdioma() : null;
+  if (doPortal) return detectarIdioma([doPortal]);
   const nav = typeof navigator !== 'undefined' ? (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language]) : [];
   return detectarIdioma(nav);
 }

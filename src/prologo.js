@@ -40,7 +40,7 @@ Object.assign(GameScene.prototype, {
       alvo: null
     };
     // botão TELA CHEIA no alto, no lugar do "recolher nave" (sem cobrir o mapa); no iPhone não existe
-    if (this.scale.fullscreen.available && !NA_POKI) {   // no Poki, a tela cheia é do próprio site
+    if (this.scale.fullscreen.available && !NUM_PORTAL) {   // nos portais, a tela cheia é do próprio site
       this.btnTelaCheia = makeButton(this, W - 140, 26, 160, 30, tx('TELA CHEIA'), () => {
         if (this.scale.isFullscreen) this.scale.stopFullscreen(); else this.scale.startFullscreen();
       }, { fixed: true, depth: 151, size: 13, color: 0x166534, stroke: 0x4ade80 });
@@ -359,7 +359,7 @@ Object.assign(GameScene.prototype, {
     if (pr.tirosMae) pr.tirosMae.remove(false);
     pr.fala.setText('');
     this.ended = true;                      // o jogo para; daqui em diante é só a cena
-    pokiParado();                           // cena final não é jogo (regra do Poki)
+    portalParado();                           // cena final não é jogo (regra dos portais)
     this.physics.pause();
     this.esconderTeclas();
     const m = this.naveMaePrologo, px = this.player.x, py = this.player.y;
@@ -430,7 +430,7 @@ Object.assign(GameScene.prototype, {
   terminarPrologo() {
     if (this.pr && this.pr.terminou) return;
     const viuAteOFim = !!(this.pr && this.pr.acabando);   // pulou a história? então não ganha a conquista
-    pokiMedir('prologo', 'historia', viuAteOFim ? 'complete' : 'skip');   // estatística do Poki (RN-87)
+    portalMedir('prologo', 'historia', viuAteOFim ? 'complete' : 'skip');   // estatística do Poki (RN-87)
     if (this.pr) this.pr.terminou = true;
     PREFS.prologoVisto = true;
     salvarPrefs();

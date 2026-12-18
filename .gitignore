@@ -6,6 +6,8 @@
 node_modules/
 test-results/
 dist-poki/
+dist-crazygames/
+dist-crazygames-teste-*/
 playwright-report/
 
 # Arquivos do sistema

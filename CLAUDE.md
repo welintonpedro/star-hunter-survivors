@@ -19,10 +19,14 @@ teste esconde o bug.
 ## Pegadinhas
 - Phaser 3 fica em lib/phaser.min.js (o Poki proíbe buscar arquivos em
   outros sites), sem etapa de build: o GitHub Pages publica os arquivos como estão.
-- Poki: src/poki.js (pokiJogando, pokiParado, pokiIntervalo). Toda saída do jogo
-  (pausa, fim, cena) chama pokiParado; toda volta ao jogo, pokiJogando. Sem o PokiSDK
-  tudo vira "não faz nada". npm run poki gera dist-poki/ para enviar. NA_POKI = versão
-  do Poki: sem modo de teste e sem tela cheia. Regras: docs do Poki em requirements-quality.
+- Portais (Poki e CrazyGames): src/portal.js (portalJogando, portalParado, portalIntervalo,
+  portalMedir, portalFesta). Toda saída do jogo (pausa, fim, cena) chama portalParado; toda volta
+  ao jogo, portalJogando. portalIntervalo(depois, 'pausa' | 'partida'): o CrazyGames só aceita
+  anúncio entre partidas. Diferenças entre portais ficam só nos _ADAPTADORES de portal.js.
+  Sem portal (GitHub Pages) tudo vira "não faz nada". NUM_PORTAL = está num portal: sem modo de
+  teste e sem tela cheia. npm run poki / npm run crazygames geram dist-poki/ e dist-crazygames/.
+  No CrazyGames o save usa CrazyGames.SDK.data (STORAGE em save.js) e o index.html gerado espera
+  o init do SDK antes de carregar src/. Capas: npm run capa e npm run capas-crazygames.
 - W e H (src/config.js) mudam conforme o aparelho (RN-88): 960×540 no computador, mais largo no
   celular, mais alto no tablet. Posicione a interface a partir de W/H (W - 140, H / 2), nunca 960/540.
   Os testes rodam em 960×540; para outro tamanho, mude o viewport e recarregue a página.
