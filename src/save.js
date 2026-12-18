@@ -1,8 +1,25 @@
 // ============ SAVE (no navegador) ============
 // A lógica de ler, corrigir e gravar fica em save-dados.js.
 
+// No CrazyGames, o save vai pelo módulo Data do site (mesmos comandos do localStorage):
+// o progresso acompanha a conta do jogador no CrazyGames, em qualquer aparelho.
+// Se o módulo estiver desligado no envio (erro dataModuleDisabled), volta para o localStorage.
+function _storageCrazy() {
+  if (typeof NA_CRAZY === 'undefined' || !NA_CRAZY) return null;
+  try {
+    const d = window.CrazyGames && window.CrazyGames.SDK && window.CrazyGames.SDK.data;
+    if (!d || typeof d.getItem !== 'function') return null;
+    d.getItem('__sh_teste__');   // dá erro se o módulo Data não foi ligado no envio do jogo
+    return d;
+  } catch (e) {
+    return null;
+  }
+}
+
 // O localStorage pode não existir ou dar erro (navegador que bloqueia dados de sites)
 function obterStorage() {
+  const crazy = _storageCrazy();
+  if (crazy) return crazy;
   try {
     const s = window.localStorage;
     const k = '__sh_teste__';

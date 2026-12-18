@@ -80,8 +80,8 @@ class GameScene extends Phaser.Scene {
 
     this.setupInput();
     // estatística do Poki: começou uma partida (RN-87)
-    if (this.modo === 'prologo') pokiMedir('prologo', 'historia', 'start');
-    else pokiMedir('partida', this.modo + '_g' + (this.gi + 1), 'start');
+    if (this.modo === 'prologo') portalMedir('prologo', 'historia', 'start');
+    else portalMedir('partida', this.modo + '_g' + (this.gi + 1), 'start');
     this.criarSetasChefe();   // antes do HUD: o minimapa enche a lista de alvos das setas
     this.createHUD();
     this.criarAjudasDeControle();   // botão MOVER no celular, teclas no computador (src/ajudas.js)
@@ -363,17 +363,18 @@ class GameScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-ESC', () => this.alternarPausa());
     this.input.keyboard.on('keydown-P', () => this.alternarPausa());
     // trocar de aba ou minimizar abre a pausa (RN-31, RN-33)
-    const aoEsconder = () => this.abrirPausa();
+    const aoEsconder = () => this.abrirPausa(true);   // true = veio de trocar de aba
     this.game.events.on('hidden', aoEsconder);
-    this.events.once('shutdown', () => { this.game.events.off('hidden', aoEsconder); pokiParado(); });
+    this.events.once('shutdown', () => { this.game.events.off('hidden', aoEsconder); portalParado(); });
     // Poki: a partida "começa" no primeiro toque ou tecla do jogador, não ao abrir a cena
     const primeiroToque = () => {
       this.input.off('pointerdown', primeiroToque);
       this.input.keyboard.off('keydown', primeiroToque);
-      if (!this.menuPausa && !this.ended) pokiJogando();
+      if (!this.menuPausa && !this.ended) portalJogando();
     };
     this.input.on('pointerdown', primeiroToque);
     this.input.keyboard.on('keydown', primeiroToque);
+    portalPartidaAbriu();   // CrazyGames: já conta como jogando (Poki espera o toque)
 
     this.joy = { active: false, dx: 0, dy: 0, sx: 0, sy: 0 };
     this.joyBase = this.add.circle(0, 0, 50, 0xffffff, 0.08).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(140).setVisible(false);
@@ -412,9 +413,9 @@ class GameScene extends Phaser.Scene {
     if (this.codexAberto) return;   // com o códex aberto, ESC/P não mexem na pausa
     if (this.menuPausa) this.fecharPausa(); else this.abrirPausa();
   }
-  abrirPausa() {
+  abrirPausa(porTrocaDeAba) {
     if (this.ended || this.menuPausa) return;
-    pokiParado();
+    portalParado(porTrocaDeAba);
     this.physics.pause();
     this.time.paused = true;
     this.tweens.pauseAll();
@@ -452,13 +453,13 @@ class GameScene extends Phaser.Scene {
     this.menuPausa = null;
     if (semIntervalo) return;
     // no Poki, a volta da pausa é um intervalo onde pode passar um anúncio; sem Poki, volta na hora
-    pokiIntervalo(() => {
+    portalIntervalo(() => {
       if (this.menuPausa || this.ended || !this.sys.isActive()) return;   // pausou de novo ou saiu durante o anúncio
       this.time.paused = false;
       this.tweens.resumeAll();
       if (!this.modal) this.physics.resume();
-      pokiJogando();
-    });
+      portalJogando();
+    }, 'pausa');
   }
 
   // ---------- HUD ----------
@@ -894,6 +895,11 @@ class GameScene extends Phaser.Scene {
     e.ataque = (this.gal.chefe && this.gal.chefe.ataque) || 'cristais'; e.giro = 0; e.espiral = 0; e.espiralT = 0;
     e.isBoss = true; e.isElite = false; e.straight = null; e.chefe = i || 0;
     e.flash = 0; e.orbHit = 0; e.kbT = 0; e.flank = 0; e.shootT = 2; e.burst = 0;
+    // o chefe reaproveita um inimigo antigo da lista: limpa o que ele trazia (uma Sentinela
+    // deixava o chefe "parado" para sempre; um fantasma, transparente e intocável)
+    e.comp = null; e.idInimigo = null; e.parado = false; e.intangivel = false; e.atordoado = 0; e.atordoamentos = 0;
+    e.roubadas = 0; e.semRecompensa = false; e.ultimoDano = 0; e.kbx = 0; e.kby = 0; e.setAlpha(1);
+    e.est = { lado: 1, semente: Math.random() * 10 };
     this.boss = e;
     this.bossBar.setFillStyle(hexToInt(this.gal.alien.b));
     this.banner(tx('ALERTA: CHEFE DA GALÁXIA {n}/{total}!', { n: (i || 0) + 1, total: EVENTOS.chefes.length }) + (this.gal.chefe ? '\n' + tx(this.gal.chefe.nome) : ''), '#f87171');
@@ -2153,7 +2159,7 @@ class GameScene extends Phaser.Scene {
       const novo = this.modo !== 'prologo' && registrarCombo(SAVE, w.id);   // salvo para sempre (o prólogo não conta)
       if (novo) writeSave(SAVE);
       m.comboId = w.id; m.comboNovo = novo;
-      pokiMedir('combo', w.id, novo ? 'discovered' : 'repeat');
+      portalMedir('combo', w.id, novo ? 'discovered' : 'repeat');
       clarao(this, 300, 0xf0abfc);
     } else {
       for (let k = 0; k < c.melhorias; k++) {
@@ -2245,7 +2251,8 @@ class GameScene extends Phaser.Scene {
   // Chefe derrotado: solta um baú e créditos; não libera nave nem galáxia (RN-04)
   onBossDefeated(e) {
     const c = EVENTOS.chefes[e.chefe || 0];
-    pokiMedir('chefe', 'g' + (this.gi + 1) + '_chefe' + ((e.chefe || 0) + 1), this.modo === 'prologo' ? 'prologo' : 'complete');
+    portalMedir('chefe', 'g' + (this.gi + 1) + '_chefe' + ((e.chefe || 0) + 1), this.modo === 'prologo' ? 'prologo' : 'complete');
+    if (this.modo !== 'prologo') portalFesta();   // chefe derrotado: confete no site (CrazyGames)
     this.dropPickup(e.x, e.y, 'chest');
     const bonus = c.creditos * this.gal.rewardMult;
     this.bonus += bonus; this.runCredits += bonus;
@@ -2260,8 +2267,9 @@ class GameScene extends Phaser.Scene {
     this.ended = true;
     // estatística do Poki: como a partida acabou (RN-87)
     const venceu = reason === 'victory' || (reason === 'arena' && typeof this.rivaisVivos === 'function' && this.rivaisVivos() === 0 && this.hp > 0);
-    pokiMedir('partida', this.modo + '_g' + (this.gi + 1), reason === 'retreat' ? 'quit' : venceu ? 'complete' : 'fail');
-    pokiParado();
+    portalMedir('partida', this.modo + '_g' + (this.gi + 1), reason === 'retreat' ? 'quit' : venceu ? 'complete' : 'fail');
+    if (venceu && reason === 'victory') portalFesta();   // campanha vencida: confete no site (CrazyGames)
+    portalParado();
     this.physics.pause();
     if (this.modal) { this.modal.parts.forEach((p) => p.destroy()); this.modal = null; }
     // resultado de cada modo (recordes no aparelho: SAVE.recordes)

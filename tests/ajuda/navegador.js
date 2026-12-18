@@ -101,6 +101,49 @@ async function abrirJogo(opcoes = {}) {
       };
     }, opcoes.poki.anuncioMs || 400);
   }
+  // opcoes.crazy: abre como a versão do CrazyGames, com um SDK de mentira que anota cada chamada
+  // em window.__crazy. Campos: locale ('en-US'), mudo (muteAudio do site), anuncioMs (400),
+  // semData (módulo Data desligado no envio). O save de mentira fica em window.__crazyData.
+  if (opcoes.crazy) {
+    await pagina.evaluateOnNewDocument((c, prologoVisto) => {
+      window.PORTAL_BUILD = 'crazygames';
+      window.__crazy = [];
+      window.__crazyData = prologoVisto ? { star_hunter_survivors_config_v1: JSON.stringify({ prologoVisto: true }) } : {};
+      const anota = (n) => () => { window.__crazy.push(n); };
+      let ouvinte = null;
+      const settings = { muteAudio: !!c.mudo, disableChat: false };
+      const semData = () => { if (c.semData) { const e = new Error('dataModuleDisabled'); e.code = 'dataModuleDisabled'; throw e; } };
+      window.CrazyGames = { SDK: {
+        init: () => { window.__crazy.push('init'); return Promise.resolve(); },
+        game: {
+          loadingStart: anota('loadingStart'), loadingStop: anota('loadingStop'),
+          gameplayStart: anota('gameplayStart'), gameplayStop: anota('gameplayStop'),
+          happytime: anota('happytime'),
+          settings,
+          addSettingsChangeListener: (fn) => { ouvinte = fn; }
+        },
+        ad: {
+          requestAd: (tipo, cb) => {
+            window.__crazy.push('requestAd:' + tipo);
+            window.__crazyAoPedir = { teclado: game.input.keyboard.enabled, toque: game.input.enabled, mudo: PORTAL.somDesligado };
+            setTimeout(() => {
+              if (cb.adStarted) cb.adStarted();
+              window.__crazyDurante = { mudo: PORTAL.somMudo, teclado: game.input.keyboard.enabled };
+              setTimeout(() => cb.adFinished && cb.adFinished(), c.anuncioMs || 400);
+            }, 50);
+          }
+        },
+        user: { systemInfo: { locale: c.locale || 'en-US' } },
+        data: {
+          getItem: (k) => { semData(); return Object.prototype.hasOwnProperty.call(window.__crazyData, k) ? window.__crazyData[k] : null; },
+          setItem: (k, v) => { semData(); window.__crazyData[k] = String(v); },
+          removeItem: (k) => { semData(); delete window.__crazyData[k]; },
+          clear: () => { semData(); window.__crazyData = {}; }
+        }
+      } };
+      window.__crazyMudarAjustes = (novo) => { Object.assign(settings, novo); if (ouvinte) ouvinte(settings); };
+    }, opcoes.crazy, !opcoes.prologo);
+  }
   if (opcoes.saveInicial !== undefined) {
     await pagina.evaluateOnNewDocument((valor) => {
       if (!sessionStorage.getItem('__save_colocado')) {
@@ -110,8 +153,9 @@ async function abrirJogo(opcoes = {}) {
     }, opcoes.saveInicial);
   }
 
+  // opcoes.caminho: outra página do projeto (ex.: 'dist-crazygames-teste/index.html')
   const busca = opcoes.busca ? '?' + opcoes.busca : '';
-  await pagina.goto(`http://127.0.0.1:${porta}/${busca}`, { waitUntil: 'load' });
+  await pagina.goto(`http://127.0.0.1:${porta}/${opcoes.caminho || ''}${busca}`, { waitUntil: 'load' });
 
   async function fechar() { await navegador.close(); servidor.close(); }
   return { pagina, erros, fechar, porta };
