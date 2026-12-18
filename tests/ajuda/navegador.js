@@ -35,7 +35,8 @@ async function abrirJogo(opcoes = {}) {
     args: ['--no-sandbox', '--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--mute-audio']
   });
   const pagina = await navegador.newPage();
-  await pagina.setViewport({ width: 960, height: 540 });
+  // opcoes.tela: outro tamanho de janela (ex.: gravar vídeo em alta resolução)
+  await pagina.setViewport(opcoes.tela || { width: 960, height: 540 });
   // o navegador de teste "fala" português, como o dono (ok do dono em 25/11/2026);
   // opcoes.idioma troca isso para testar a detecção automática de outros idiomas
   const idioma = opcoes.idioma || 'pt-BR';

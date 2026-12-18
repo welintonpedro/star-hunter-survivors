@@ -31,3 +31,4 @@ botões para avançar o relógio (+1 min, +5 min, ir para 9:55). Sem isso no lin
 2. Compacte a pasta em .zip (botão direito → Compactar/Enviar para → Pasta compactada).
 3. Envie em https://developer.crazygames.com. Em "Progress Save", escolha a opção do módulo Data do SDK.
 4. As capas estão em `divulgacao/` (crazygames-1920x1080.png, crazygames-800x1200.png, crazygames-800x800.png).
+5. Vídeos de prévia: `npm run video-crazygames` grava `divulgacao/crazygames-video-1920x1080.mp4` e `crazygames-video-1080x1620.mp4` (19 s, sem som). Precisa do ffmpeg instalado.

@@ -13,3 +13,4 @@ playwright-report/
 # Arquivos do sistema
 .DS_Store
 Thumbs.db
+divulgacao/*.mp4
