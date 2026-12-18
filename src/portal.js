@@ -53,6 +53,7 @@ const _ADAPTADORES = {
     medir: (sdk, c, i, a) => { if (typeof sdk.measure === 'function') sdk.measure(c, i, a); },
     festa: null,
     contaTrocaDeAba: true,   // no Poki, pausar ao trocar de aba avisa "parado"
+    jogandoAoAbrir: false,   // Poki: "jogando" só no primeiro toque/tecla
     intervaloNa: { pausa: true, partida: true },
     // anúncio: devolve uma promessa que termina quando o anúncio acaba (ou falha)
     anuncio: (sdk, comecou) => sdk.commercialBreak(comecou)
@@ -67,6 +68,9 @@ const _ADAPTADORES = {
     medir: null,
     festa: (sdk) => sdk.game.happytime(),
     contaTrocaDeAba: false,
+    // CrazyGames: "jogando" assim que a partida fica jogável, sem esperar toque
+    // (o QA deles mede o primeiro gameplayStart sozinho e reprova se não aparecer)
+    jogandoAoAbrir: true,
     intervaloNa: { pausa: false, partida: true },
     anuncio: (sdk, comecou) => new Promise((acabou) => {
       sdk.ad.requestAd('midgame', { adStarted: comecou, adFinished: acabou, adError: acabou });
@@ -136,6 +140,13 @@ function portalJogando() {
   if (PORTAL.jogando || PORTAL.emIntervalo) return;
   PORTAL.jogando = true;
   _portalChamar('jogando');
+}
+
+// A partida acabou de abrir e já dá para jogar. Poki: espera o primeiro toque (não faz nada aqui);
+// CrazyGames: já avisa "jogando".
+function portalPartidaAbriu() {
+  const a = _adaptador();
+  if (a && a.jogandoAoAbrir) portalJogando();
 }
 
 // O jogador parou de jogar (pausa, fim de partida, saiu para o menu).
@@ -213,4 +224,4 @@ function _travarRolagem() {
 const POKI = PORTAL;
 const pokiMedir = portalMedir;
 
-if (typeof module !== 'undefined') module.exports = { portalCarregou, portalJogando, portalParado, portalIntervalo, portalMedir, portalFesta, portalIdioma, PORTAL };
+if (typeof module !== 'undefined') module.exports = { portalCarregou, portalPartidaAbriu, portalJogando, portalParado, portalIntervalo, portalMedir, portalFesta, portalIdioma, PORTAL };

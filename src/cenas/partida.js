@@ -374,6 +374,7 @@ class GameScene extends Phaser.Scene {
     };
     this.input.on('pointerdown', primeiroToque);
     this.input.keyboard.on('keydown', primeiroToque);
+    portalPartidaAbriu();   // CrazyGames: já conta como jogando (Poki espera o toque)
 
     this.joy = { active: false, dx: 0, dy: 0, sx: 0, sy: 0 };
     this.joyBase = this.add.circle(0, 0, 50, 0xffffff, 0.08).setStrokeStyle(2, 0xffffff, 0.3).setScrollFactor(0).setDepth(140).setVisible(false);

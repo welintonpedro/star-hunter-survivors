@@ -53,10 +53,10 @@ test('CrazyGames: avisos na ordem certa, sem anúncio na pausa e sem "parado" ao
     assert.deepEqual(await chamadas(pagina), ['loadingStop'], 'ao abrir, só avisa que carregou');
 
     await abrirPartida(pagina);
-    assert.deepEqual(await chamadas(pagina), ['loadingStop'], 'abrir a partida não conta: falta o primeiro toque');
+    assert.deepEqual(await chamadas(pagina), ['loadingStop', 'gameplayStart'], 'a partida abriu jogável: já avisa (o QA do CrazyGames exige)');
     await pagina.keyboard.press('ArrowRight');
     await esperar(200);
-    assert.deepEqual(await chamadas(pagina), ['loadingStop', 'gameplayStart']);
+    assert.deepEqual(await chamadas(pagina), ['loadingStop', 'gameplayStart'], 'a primeira tecla não repete o aviso');
 
     // trocar de aba pausa o jogo, mas o CrazyGames cuida disso sozinho: nada de gameplayStop
     await pagina.evaluate(() => game.events.emit('hidden'));
